@@ -36,8 +36,8 @@ flowchart LR
 
 | Tool | Version | Why | Get it |
 |---|---|---|---|
-| **Zig** | `0.15.2` (exact — see `.tool-versions`) | builds the FFI + CLI | <https://ziglang.org/download/> |
-| **just** | any recent | task runner (`just run …`) | <https://github.com/casey/just> |
+| **Zig** | `0.15.2` (exact — see `.mise.toml`) | builds the FFI + CLI | <https://ziglang.org/download/> |
+| **just** | any recent | task runner (`just run-admin …`) | <https://github.com/casey/just> |
 | **Podman** | any recent | container ops (never Docker in this estate) | distro package |
 | Idris2 | `0.7.x` (optional) | type-check the ABI locally | not in apt; use the `idris2-pack` image (CI does) |
 | Gossamer + Ephapax | estate | GUI only | estate repos (not public-installable yet) |
@@ -50,22 +50,22 @@ flowchart LR
 
 ```bash
 git clone https://github.com/catachresis-colloquium/game-server-admin
-cd game-server-admin/src/interface/ffi
+cd game-server-admin
 
-zig build                 # builds libgsa.so, libgsa.a, and the gsa CLI
+just build-ffi            # builds libgsa.so, libgsa.a, and the gsa CLI (zig build in src/interface/ffi)
 ```
 
 From the repo root:
 
 ```bash
-just run version                 # print version (0.9.0)
-just run profiles                # list the 18 supported games
-just run probe play.example.com  # fingerprint a server (DNS + IPv6 ok)
-just run probe 10.0.0.5 27015    # explicit port
-just run status                  # system status + VeriSimDB health + profiles
+just run-admin version                 # print version (0.9.0)
+just run-admin profiles                # list the 18 supported games
+just run-admin probe play.example.com  # fingerprint a server (DNS + IPv6 ok)
+just run-admin probe 10.0.0.5 27015    # explicit port
+just run-admin status                  # system status + VeriSimDB health + profiles
 ```
 
-Or call the binary directly: `src/interface/ffi/zig-out/bin/gsa probe <host>`.
+Or call the binary directly from the repo root: `src/interface/ffi/zig-out/bin/gsa probe <host>`.
 
 ## Verify your build
 
@@ -90,9 +90,10 @@ All green ⇒ your toolchain is correct. If `test-property` or `fuzz` fail to
 | `GSA_PROFILES_DIR` | `./profiles` | game-profile directory |
 | `GSA_STEAM_API_KEY` | — | required for `gsa steam …` (get one at steamcommunity.com/dev/apikey) |
 
-The CLI's own config lives in `user-config.ncl` — create it with
-`gsa config init`, then `gsa config set-default <host> <port>` /
-`gsa config add-favorite <name> <host> <port>`.
+The CLI's own config lives in `user-config.ncl`. From the repo root, create it
+with `src/interface/ffi/zig-out/bin/gsa config init`, then use the same binary
+for `config set-default <host> <port>` and `config add-favorite <name> <host> <port>`
+(or `just run-admin config ...`).
 
 ## Running the backing store (optional)
 

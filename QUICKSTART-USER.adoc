@@ -7,6 +7,7 @@ Get up and running in 60 seconds.
 
 * Git 2.40+
 * just (command runner) — https://just.systems
+* Zig 0.15.2 exactly; see link:docs/wikis/03-Installation.md[the installation guide]
 
 == Install
 
@@ -15,7 +16,7 @@ Get up and running in 60 seconds.
 git clone https://github.com/catachresis-colloquium/game-server-admin
 cd game-server-admin
 just doctor    # check toolchain
-just heal      # auto-install missing tools
+just heal      # installs just if missing (other tools: see the installation guide)
 ----
 
 == First Run
@@ -30,22 +31,22 @@ just help-me   # see common workflows
 
 [source,bash]
 ----
-# Start the backing database
+# Optional: start the backing database (needs Podman)
 just verisimdb-up
 
-# Check everything is healthy
-just run status
+# Show system status (the VeriSimDB health line reads FAIL if it is not running)
+just run-admin status
 
 # Probe a game server
-just run probe my-server.example.com 25565
+just run-admin probe my-server.example.com 25565
 
 # List supported games
-just run profiles
+just run-admin profiles
 ----
 
 == Get Help
 
 * `just help-me` — common workflows
 * `just doctor` — diagnose toolchain issues
-* `just run help` — CLI usage
+* `just run-admin help` — CLI usage
 * https://github.com/catachresis-colloquium/game-server-admin/issues — report bugs

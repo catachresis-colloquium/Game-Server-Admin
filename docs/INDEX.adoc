@@ -22,7 +22,7 @@ _You run and administer game servers via the Gossamer GUI and the `gsa` CLI._
 | Document | Status | Covers
 
 | `README.adoc` | live | Overview, quick-start, `gsa` CLI reference, supported games
-| `USER-CONFIG.md` | live | Nickel config: defaults, favourites, troubleshooting
+| `USER-CONFIG.adoc` | live | Nickel config: defaults, favourites, troubleshooting
 | `docs/QUICKSTART.adoc` | thin | One-liner pointer — not a real getting-started
 | `docs/wikis/Home.md` | live | **Illustrated wiki** — narrative tour with Mermaid diagrams; start here
 | `docs/wikis/03-Installation.md` | live | Honest install guide: what works today, exact prereqs, verify steps

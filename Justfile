@@ -626,7 +626,7 @@ run:
 run-admin *args: build-ffi
     GSA_VERISIMDB_URL="${GSA_VERISIMDB_URL:-http://localhost:8090}" \
     GSA_PROFILES_DIR="${GSA_PROFILES_DIR:-./profiles}" \
-    ./src/interface/ffi/zig-out/bin/gsa {{args}}
+    ./src/interface/ffi/zig-out/bin/gsa "$@"
 
 # Run with verbose output
 run-verbose *args: build-ffi
@@ -1293,6 +1293,18 @@ doctor:
     }
     check "just"              just      "1.25" 
     check "git"               git       "2.40" 
+    # zig has no --version flag; it uses `zig version`
+    # The FFI only builds on exactly 0.15.2 (docs/wikis/03-Installation.md).
+    if ! command -v zig >/dev/null 2>&1; then
+        echo "  [FAIL] zig — not found (need 0.15.2; see scripts/install-zig.sh)"
+        FAIL=$((FAIL + 1))
+    elif ZIG_VERSION=$(zig version 2>/dev/null) && [ "$ZIG_VERSION" = "0.15.2" ]; then
+        echo "  [OK]   zig — $ZIG_VERSION"
+        PASS=$((PASS + 1))
+    else
+        echo "  [FAIL] zig — need a working 0.15.2 (zig version gave '${ZIG_VERSION:-nothing}'; see scripts/install-zig.sh)"
+        FAIL=$((FAIL + 1))
+    fi
     # Optional tools
     if command -v panic-attack >/dev/null 2>&1; then
         echo "  [OK]   panic-attack — available"
@@ -1304,7 +1316,8 @@ doctor:
     echo ""
     echo "  Result: $PASS passed, $FAIL failed, $WARN warnings"
     if [ "$FAIL" -gt 0 ]; then
-        echo "  Run 'just heal' to attempt automatic repair."
+        echo "  Install the missing tools listed above ('just heal' only installs just),"
+        echo "  then rerun 'just doctor'."
         exit 1
     fi
     echo "  All required tools present."

@@ -1,18 +1,16 @@
+You need `just` and Zig 0.15.2 (see the
+[installation guide](../docs/wikis/03-Installation.md)); `just build` also
+needs Idris2 0.7.x for the ABI type-check.
+
+```bash
 # Clone the repository
-git clone https://github/catachresis-colloquium/game-server-admin.git
+git clone https://github.com/catachresis-colloquium/game-server-admin.git
 cd game-server-admin
 
-# Using Guix (recommended for reproducibility)
-guix develop
-
-# Or using toolbox/distrobox
-toolbox create game-server-admin-dev
-toolbox enter game-server-admin-dev
-# Install dependencies manually
-
 # Verify setup
-just check   # or: cargo check / mix compile / etc.
-just test    # Run test suite
+just build-ffi   # Zig FFI library + gsa CLI
+just test        # Zig unit + integration tests
+just build       # adds the Idris2 ABI type-check
 ```
 
 ### Repository Structure
@@ -63,7 +61,7 @@ game-server-admin/
 
 **When reporting**:
 
-Use the [bug report template](.github/ISSUE_TEMPLATE/bug_report.md) and include:
+Open an issue and include:
 
 - Clear, descriptive title
 - Environment details (OS, versions, toolchain)
@@ -74,13 +72,13 @@ Use the [bug report template](.github/ISSUE_TEMPLATE/bug_report.md) and include:
 ### Suggesting Features
 
 **Before suggesting**:
-1. Check the [roadmap](ROADMAP.md) if available
+1. Check the [roadmap](../ROADMAP.adoc) if available
 2. Search existing issues and discussions
 3. Consider which perimeter the feature belongs to
 
 **When suggesting**:
 
-Use the [feature request template](.github/ISSUE_TEMPLATE/feature_request.md) and include:
+Open an issue and include:
 
 - Problem statement (what pain point does this solve?)
 - Proposed solution
@@ -91,10 +89,10 @@ Use the [feature request template](.github/ISSUE_TEMPLATE/feature_request.md) an
 
 Look for issues labelled:
 
-- [`good first issue`](https://github/catachresis-colloquium/game-server-admin/labels/good%20first%20issue) — Simple Perimeter 3 tasks
-- [`help wanted`](https://github/catachresis-colloquium/game-server-admin/labels/help%20wanted) — Community help needed
-- [`documentation`](https://github/catachresis-colloquium/game-server-admin/labels/documentation) — Docs improvements
-- [`perimeter-3`](https://github/catachresis-colloquium/game-server-admin/labels/perimeter-3) — Community sandbox scope
+- [`good first issue`](https://github.com/catachresis-colloquium/game-server-admin/labels/good%20first%20issue) — Simple Perimeter 3 tasks
+- [`help wanted`](https://github.com/catachresis-colloquium/game-server-admin/labels/help%20wanted) — Community help needed
+- [`documentation`](https://github.com/catachresis-colloquium/game-server-admin/labels/documentation) — Docs improvements
+- [`perimeter-3`](https://github.com/catachresis-colloquium/game-server-admin/labels/perimeter-3) — Community sandbox scope
 
 ---
 
@@ -119,6 +117,7 @@ We follow [Conventional Commits](https://www.conventionalcommits.org/):
 [optional body]
 
 [optional footer]
+```
 
 ## Signed commits
 

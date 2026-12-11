@@ -7,7 +7,8 @@ Clone, build, test, contribute.
 
 * Git 2.40+
 * just (command runner)
-* See `just doctor` output for language-specific requirements
+* Zig 0.15.2 exactly, and Idris2 0.7.x for the ABI check in `just build`; see
+  link:docs/wikis/03-Installation.md[the installation guide]
 
 == Setup
 
@@ -16,7 +17,7 @@ Clone, build, test, contribute.
 git clone https://github.com/catachresis-colloquium/game-server-admin
 cd game-server-admin
 just doctor    # verify toolchain
-just heal      # auto-install missing tools
+just heal      # installs just if missing (other tools: see the installation guide)
 ----
 
 == Development Workflow
@@ -30,8 +31,8 @@ just help-me    # see available commands
 just build
 
 # Run the CLI
-just run status              # system health + profiles
-just run probe <host> [port] # fingerprint a game server
+just run-admin status              # system health + profiles
+just run-admin probe <host> [port] # fingerprint a game server
 
 # Run tests
 cd src/interface/ffi
@@ -49,4 +50,4 @@ just assail    # run panic-attacker security scan
 
 == Contributing
 
-See link:CONTRIBUTING.md[CONTRIBUTING.md] for guidelines.
+See link:.github/CONTRIBUTING.md[CONTRIBUTING.md] for guidelines.
