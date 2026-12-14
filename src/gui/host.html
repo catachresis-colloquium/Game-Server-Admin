@@ -5,7 +5,7 @@
   host.html — Main Gossamer host page for Game Server Admin
 
   This is the single-page shell that contains the sidebar navigation,
-  content area with all seven panel divs, and the status bar.
+  content area with all panel divs, and the status bar.
   Panel content is embedded inline; switching is handled by showing/hiding
   the appropriate panel div.
 
@@ -1408,6 +1408,13 @@
           <span class="nav-label">Config History</span>
           <span class="nav-status" id="status-config-history"></span>
         </div>
+        <div class="nav-item" data-panel="fleet" onclick="switchPanel('fleet')">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/>
+          </svg>
+          <span class="nav-label">Fleet (read-only)</span>
+          <span class="nav-status" id="status-fleet"></span>
+        </div>
         <div class="nav-item" data-panel="cross-search" onclick="switchPanel('cross-search')">
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
@@ -1456,6 +1463,9 @@
       </div>
       <div id="panel-config-history" class="panel-content">
         <!-- Loaded from panels/config-history/panel.html -->
+      </div>
+      <div id="panel-fleet" class="panel-content">
+        <!-- Loaded from panels/fleet/panel.html -->
       </div>
       <div id="panel-cross-search" class="panel-content">
         <!-- Loaded from panels/cross-search/panel.html -->
@@ -1577,6 +1587,7 @@
         case 'live-logs':        if (typeof refreshLiveLogs === 'function') refreshLiveLogs(); break;
         case 'health-dashboard': if (typeof refreshHealthDashboard === 'function') refreshHealthDashboard(); break;
         case 'config-history':   if (typeof refreshConfigHistory === 'function') refreshConfigHistory(); break;
+        case 'fleet':            break; // Operator-triggered dispatch, no auto-refresh
         case 'cross-search':     break; // No auto-refresh for search
       }
     }
@@ -1738,6 +1749,7 @@
         { id: 'live-logs',        path: 'src/gui/panels/live-logs/panel.html' },
         { id: 'health-dashboard', path: 'src/gui/panels/health-dashboard/panel.html' },
         { id: 'config-history',   path: 'src/gui/panels/config-history/panel.html' },
+        { id: 'fleet',            path: 'src/gui/panels/fleet/panel.html' },
         { id: 'cross-search',     path: 'src/gui/panels/cross-search/panel.html' }
       ];
 

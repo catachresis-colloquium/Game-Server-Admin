@@ -1,0 +1,126 @@
+<!--
+  SPDX-License-Identifier: AGPL-3.0-or-later
+  Copyright (c) 2026 Jonathan D.A. Jewell (hyperpolymath)
+
+  fleet/panel.html — Fleet panel for Game Server Admin (issue #111)
+
+  Bounded read-only fleet status/logs over explicit instance IDs.
+  No destructive controls exist in this panel. Calls gossamer IPC:
+  fleet_readonly. Results render per instance in request order;
+  failures stay attributed to their instance.
+-->
+
+<div class="panel-header">
+  <h2>Fleet (read-only)</h2>
+  <div style="flex:1;"></div>
+  <span class="stat-label">status / logs only — destructive fleet actions are not available here</span>
+</div>
+
+<div class="card" style="padding:12px 16px; margin-bottom:16px;">
+  <label>Action
+    <select id="fleet-action">
+      <option value="status">status</option>
+      <option value="logs">logs</option>
+    </select>
+  </label>
+  <label>Instances directory
+    <input id="fleet-directory" type="text" placeholder="deployment-instances">
+  </label>
+  <label>Instance IDs (one per line, explicit)
+    <textarea id="fleet-ids" rows="4" placeholder="minecraft-survival"></textarea>
+  </label>
+  <label>Local host key
+    <input id="fleet-local-host" type="text" placeholder="inventory host key for this machine">
+  </label>
+  <label>SSH hosts (one KEY=HOST per line)
+    <textarea id="fleet-ssh-hosts" rows="2" placeholder="game-host-2=game2.example.org"></textarea>
+  </label>
+  <label>Global limit
+    <input id="fleet-global-limit" type="number" min="1" max="32" value="4">
+  </label>
+  <label>Per-host limit
+    <input id="fleet-per-host-limit" type="number" min="1" max="8" placeholder="default">
+  </label>
+  <label>Timeout (ms)
+    <input id="fleet-timeout-ms" type="number" min="1" max="300000" value="10000">
+  </label>
+  <button class="btn btn-sm" onclick="runFleetReadonly()">Run read-only dispatch</button>
+  <div id="fleet-error" style="color:var(--danger-fg);"></div>
+</div>
+
+<div style="overflow-x:auto; margin-bottom:16px;">
+  <table id="fleet-results-table">
+    <thead>
+      <tr>
+        <th>Instance</th>
+        <th>Host</th>
+        <th>Action</th>
+        <th>Success</th>
+        <th>Status</th>
+        <th>Failure</th>
+        <th>Exit</th>
+        <th>Output</th>
+      </tr>
+    </thead>
+    <tbody id="fleet-results-body"></tbody>
+  </table>
+</div>
+
+<script>
+  function fleetLines(id) {
+    return document.getElementById(id).value.split('\n')
+      .map(function (s) { return s.trim(); })
+      .filter(function (s) { return s.length > 0; });
+  }
+
+  async function runFleetReadonly() {
+    var errorEl = document.getElementById('fleet-error');
+    errorEl.textContent = '';
+    var sshHosts = fleetLines('fleet-ssh-hosts').map(function (line) {
+      var eq = line.indexOf('=');
+      return { key: line.slice(0, eq), host: line.slice(eq + 1) };
+    });
+    var payload = {
+      action: document.getElementById('fleet-action').value,
+      directory: document.getElementById('fleet-directory').value.trim(),
+      instance_ids: fleetLines('fleet-ids'),
+      ssh_hosts: sshHosts,
+      global_limit: parseInt(document.getElementById('fleet-global-limit').value, 10),
+      timeout_ms: parseInt(document.getElementById('fleet-timeout-ms').value, 10)
+    };
+    var localHost = document.getElementById('fleet-local-host').value.trim();
+    if (localHost) payload.local_host = localHost;
+    var perHost = document.getElementById('fleet-per-host-limit').value;
+    if (perHost) payload.per_host_limit = parseInt(perHost, 10);
+
+    var response;
+    try {
+      response = await window.gossamer.invoke('fleet_readonly', payload);
+    } catch (e) {
+      errorEl.textContent = 'Fleet dispatch refused: ' + e;
+      return;
+    }
+    var data = (typeof response === 'string') ? JSON.parse(response) : response;
+    if (data && data.ok === false) {
+      errorEl.textContent = 'Fleet dispatch refused (' + data.error + '); no action was attempted.';
+      return;
+    }
+    var results = (data && data.data && data.data.results) || (data && data.results) || [];
+    var body = document.getElementById('fleet-results-body');
+    body.textContent = '';
+    results.forEach(function (r) {
+      var row = document.createElement('tr');
+      [r.instance_id, r.host, r.action, String(r.success), r.status, r.failure,
+       (r.exit_code === null ? '—' : String(r.exit_code)),
+       (r.output || '') + (r.error_output ? '\n' + r.error_output : '')]
+        .forEach(function (value) {
+          var cell = document.createElement('td');
+          cell.textContent = value;
+          row.appendChild(cell);
+        });
+      body.appendChild(row);
+    });
+  }
+
+  function refreshFleet() { /* No auto-refresh: dispatch is operator-triggered. */ }
+</script>

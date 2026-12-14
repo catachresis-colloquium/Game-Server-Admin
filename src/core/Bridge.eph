@@ -656,3 +656,19 @@ fn handleNexusVerify(payload: String, caps: &GsaCapSet) -> String =
              ",\"probe_result\":" ++ __ffi("gossamer_gsa_probe_result_json", probe) ++ "}")
     }
   }
+
+-- =============================================================================
+-- Fleet panel handler (issue #111)
+-- =============================================================================
+
+-- Bounded read-only fleet dispatch (status/logs) over explicit instance
+-- IDs. Payload is the fleet_gui.zig JSON request shape; destructive
+-- verbs refuse in validation before any registry or backend call.
+-- Payload: {"action":"status","directory":"...","instance_ids":[...],
+--           "local_host":"...","ssh_hosts":[{"key":"...","host":"..."}]}
+fn handleFleetReadonly(payload: String, caps: &GsaCapSet) -> String =
+  let result = __ffi("gossamer_gsa_fleet_readonly", payload) in
+  if result == "" then
+    jsonError("Fleet dispatch failed: " ++ __ffi("gossamer_gsa_last_error"))
+  else
+    result

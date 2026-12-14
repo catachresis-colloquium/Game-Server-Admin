@@ -158,6 +158,10 @@ fn bindAllHandlers(channel: I64, caps: &GsaCapSet) -> I64 =
   let! channel = __ffi("gossamer_channel_bind", channel, "rollback_config",
     fn(payload: String) -> String { Bridge.handleRollbackConfig(payload, caps) }) in
 
+  -- Fleet panel handler (issue #111, read-only)
+  let! channel = __ffi("gossamer_channel_bind", channel, "fleet_readonly",
+    fn(payload: String) -> String { Bridge.handleFleetReadonly(payload, caps) }) in
+
   -- Cross-Server Search panel handler
   let! channel = __ffi("gossamer_channel_bind", channel, "search",
     fn(payload: String) -> String { Bridge.handleSearch(payload, caps) }) in

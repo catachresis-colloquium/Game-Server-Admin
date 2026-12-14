@@ -48,13 +48,13 @@ echo "=== GSA Panel E2E Tests ==="
 echo ""
 
 echo "[Panel HTML files]"
-for panel in server-browser nexus-setup config-editor server-actions live-logs health-dashboard config-history cross-search; do
+for panel in server-browser nexus-setup config-editor server-actions live-logs health-dashboard config-history fleet cross-search; do
     check "Panel: $panel" "src/gui/panels/$panel/panel.html"
 done
 
 echo ""
 echo "[Panel Ephapax files]"
-for panel in server-browser nexus-setup config-editor server-actions live-logs health-dashboard config-history cross-search; do
+for panel in server-browser nexus-setup config-editor server-actions live-logs health-dashboard config-history fleet cross-search; do
     check "Panel .eph: $panel" "src/gui/panels/$panel/$panel.eph"
 done
 
