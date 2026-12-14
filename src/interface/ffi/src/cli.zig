@@ -179,11 +179,16 @@ fn cmdFleet(a: std.mem.Allocator, args: []const []const u8, out: std.fs.File) vo
         err.writeAll("Deployment instances could not be loaded from the requested directory.\n") catch {};
         std.process.exit(1);
     };
+    // The dispatch Backend context is *anyopaque; recovering the typed
+    // policy from it would need an unchecked cast. resolve_host is
+    // documented to run synchronously during preflight on the calling
+    // thread, so the typed options are handed over through this
+    // thread-local slot instead and no cast is introduced.
     const Policy = struct {
-        options: fleet_cli.Options,
-        fn resolve(ctx: *anyopaque, host_key: []const u8) !fleet_dispatch.Access {
-            const self: *@This() = @ptrCast(@alignCast(ctx));
-            return fleet_cli.resolveAccess(self.options, host_key);
+        threadlocal var current_options: ?fleet_cli.Options = null;
+        fn resolve(_: *anyopaque, host_key: []const u8) !fleet_dispatch.Access {
+            const current = current_options orelse return error.HostAccessUnavailable;
+            return fleet_cli.resolveAccess(current, host_key);
         }
         fn authorize(_: *anyopaque, _: *const deployment_registry.Instance, action: fleet_dispatch.Action) bool {
             return fleet_dispatch.isReadOnly(action);
@@ -192,7 +197,9 @@ fn cmdFleet(a: std.mem.Allocator, args: []const []const u8, out: std.fs.File) vo
             return fleet_dispatch.isReadOnly(action);
         }
     };
-    var policy = Policy{ .options = options };
+    Policy.current_options = options;
+    defer Policy.current_options = null;
+    var policy = Policy{};
     var production = fleet_dispatch.Production{
         .context = &policy,
         .resolve_host = Policy.resolve,

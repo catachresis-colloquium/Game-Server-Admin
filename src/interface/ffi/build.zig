@@ -248,6 +248,10 @@ pub fn build(b: *std.Build) void {
     });
 
     const run_cli_tests = b.addRunArtifact(cli_tests);
+    // CLI tests read checked-in fixtures by repo-root-relative path, like
+    // the unit and fuzz steps above; without this the step only passes
+    // when a cached result masks the wrong working directory.
+    run_cli_tests.setCwd(b.path("../../../"));
     const cli_step = b.step("test-cli", "Run the gsa CLI's unit tests");
     cli_step.dependOn(&run_cli_tests.step);
 
