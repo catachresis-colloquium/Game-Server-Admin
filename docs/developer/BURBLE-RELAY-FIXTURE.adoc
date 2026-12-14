@@ -1,0 +1,61 @@
+// SPDX-License-Identifier: CC-BY-SA-4.0
+= Burble relay fixture and read-only registry seam (issue #125)
+
+Status: stages 1-3 implemented as fixture/generic-registry work. Stage 4+
+is *not* implemented and remains gated. This document must not be read as
+claiming that GSA can provision, probe or manage a Burble service, or that
+an IDApTIK dedicated server exists.
+
+== Done (stages 1-3)
+
+. Fixture-only `burble-relay` service profile
+  (`fixtures/burble-relay/profile.v0.1.json`, draft
+  `gsa.game-profile` 0.1.0-draft) and a synthetic loopback-only instance
+  (`fixtures/burble-relay/instance.v0.1.json`, `gsa.deployment-instance`
+  0.1.0, host `127.0.0.1`). Profile ID (`burble-relay`), deployment
+  instance ID (`burble-relay-loopback-fixture`) and administrative
+  operator ID (`fixture-operator-01`, sample config only) are distinct;
+  there is no session ID and no session-summary capability. All probe /
+  config / logs / lifecycle / backup capability flags are disabled: no
+  live-control flags. No A2ML was authored; legacy `profiles/*.a2ml`
+  remains retired compatibility data.
+. Both fixtures are exercised by the existing Zig validators
+  (`profile_contract.zig`, `deployment_instance_contract.zig`) with
+  negative controls: non-loopback bind, raw secret value, unknown
+  configuration field and inline secret field all refuse. The current
+  schemas' supported subset is unchanged.
+. The generic read-only deployment-instance registry
+  (`deployment_registry.zig` + `deployment_instance_loader.zig`, already
+  profile-agnostic) resolves the fixture by exact stable instance ID
+  alongside a Minecraft instance. Duplicate registration, ID mismatch,
+  unknown ID, profile-ID-as-instance-ID and unqualified ambiguous
+  selection all refuse; there is no fallback to the first server. This
+  stage performs no network I/O and no management actions, and works for
+  every game profile, not just Burble.
+
+== Fail-closed seam for stage 4
+
+`src/interface/ffi/src/burble_relay_fixture.zig` defines the read-only
+status dimensions (transport reachable, version compatible, admission
+ready, durable journal writable, replay ready) with every dimension
+`UNKNOWN` while no live contract exists. UNKNOWN is never healthy or
+ready, a fixture/loopback address/HTTP 200 is not evidence, and
+`requireLiveContract(false)` fails closed with
+`error.LiveContractUnavailable`. No fake live probe exists.
+
+== Gated / not done
+
+* Stage 4 live read-only probe: gated on Burble publishing a read-only
+  management contract and secure host profile (metadatastician/burble
+  #254) and the IDApTIK secure host (IDApTIK #211). The current IDApTIK
+  launcher's insecure network-exposed test mode is not a GSA-managed
+  production service.
+* Stage 5 authorised/redacted projections and any session summary:
+  absent until scope, retention and audit are agreed.
+* Stage 6 lifecycle/backup/updates: not started; no implicit capability
+  is inferred from fixture flags. GSA failure must not kill a game.
+* Stage 7 Gossamer GUI independence: unchanged by this work.
+
+Issue #125 therefore stays open: its acceptance criteria include a first
+live read-only adapter tested against a securely hosted Burble service,
+which does not yet exist.

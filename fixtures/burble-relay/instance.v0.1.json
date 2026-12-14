@@ -1,0 +1,67 @@
+{
+  "backup": {
+    "policy_ref": null
+  },
+  "capabilities": {
+    "backup": {
+      "enabled": false
+    },
+    "config": {
+      "enabled": false,
+      "mode": "read-only"
+    },
+    "lifecycle": {
+      "restart": false,
+      "start": false,
+      "stop": false,
+      "update": false
+    },
+    "logs": {
+      "enabled": false,
+      "mode": "read-only"
+    },
+    "probe": {
+      "enabled": false,
+      "mode": "read-only"
+    }
+  },
+  "contract": {
+    "name": "gsa.deployment-instance",
+    "version": "0.1.0"
+  },
+  "game": {
+    "mods": [],
+    "version": "fixture-unversioned"
+  },
+  "host": "127.0.0.1",
+  "id": "burble-relay-loopback-fixture",
+  "paths": {
+    "config": [
+      "/srv/gsa-fixtures/burble-relay-loopback-fixture/config"
+    ],
+    "data": [
+      "/srv/gsa-fixtures/burble-relay-loopback-fixture"
+    ],
+    "world": [
+      "/srv/gsa-fixtures/burble-relay-loopback-fixture/world"
+    ]
+  },
+  "ports": [
+    {
+      "port": 18080,
+      "protocol": "tcp",
+      "purpose": "relay-fixture-loopback"
+    }
+  ],
+  "profile_id": "burble-relay",
+  "resources": {
+    "memory": {
+      "maximum": null,
+      "minimum": null
+    }
+  },
+  "runtime": {
+    "identity": "burble-relay-fixture-process",
+    "type": "process"
+  }
+}

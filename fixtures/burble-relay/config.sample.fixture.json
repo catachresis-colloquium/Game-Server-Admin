@@ -1,0 +1,10 @@
+{
+  "$comment": "SPDX-License-Identifier: MPL-2.0",
+  "connected": false,
+  "data": {
+    "bind_address": "127.0.0.1",
+    "operator_id": "fixture-operator-01",
+    "port": 18080
+  },
+  "source": "fixture"
+}

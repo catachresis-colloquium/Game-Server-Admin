@@ -1,0 +1,52 @@
+{
+  "$comment": "SPDX-License-Identifier: MPL-2.0",
+  "capabilities": [],
+  "configuration": {
+    "fields": [
+      {
+        "key": "bind_address",
+        "required": true,
+        "type": "enum",
+        "values": [
+          "127.0.0.1"
+        ],
+        "visibility": "operator"
+      },
+      {
+        "key": "port",
+        "maximum": 65535,
+        "minimum": 1,
+        "required": true,
+        "type": "integer",
+        "visibility": "operator"
+      },
+      {
+        "key": "operator_id",
+        "minLength": 1,
+        "required": true,
+        "type": "string",
+        "visibility": "operator"
+      },
+      {
+        "key": "admission_ticket_ref",
+        "required": false,
+        "type": "secret-ref",
+        "visibility": "secret"
+      }
+    ],
+    "version": "0.1.0-draft"
+  },
+  "contract": {
+    "name": "gsa.game-profile",
+    "version": "0.1.0-draft"
+  },
+  "metadata": {
+    "source": "issue-125-stage-1; no live Burble management contract verified",
+    "status": "fixture-only"
+  },
+  "profile": {
+    "id": "burble-relay",
+    "kind": "service-fixture",
+    "name": "Burble relay (fixture only)"
+  }
+}

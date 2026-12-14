@@ -246,3 +246,13 @@ Draft validator exercise the same fixtures, including the precision regression.
 New JSON schema/fixture files use standard adjacent REUSE .license sidecars
 with AGPL-3.0-or-later and the mandated copyright attribution. No license keys
 are inserted into instance documents. Existing legacy file licenses are unchanged.
+
+== Burble relay fixture (issue #125, stages 1-3)
+
+The fixture-only `burble-relay` profile and synthetic loopback instance
+under `fixtures/burble-relay/` exercise this draft contract and the
+deployment-instance contract through the existing validators and the
+generic exact-ID registry. They are not a live Burble adapter, do not
+provision anything, and carry no live-control flags. See
+link:BURBLE-RELAY-FIXTURE.adoc[BURBLE-RELAY-FIXTURE.adoc] for what is
+done and what remains gated on Burble #254 / IDApTIK #211.
