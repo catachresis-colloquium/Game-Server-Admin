@@ -21,6 +21,8 @@ const verisimdb_client = @import("verisimdb_client.zig");
 const steam_client = @import("steam_client.zig");
 const deployment_registry = @import("deployment_registry.zig");
 const deployment_loader = @import("deployment_instance_loader.zig");
+const fleet_dispatch = @import("fleet_dispatch.zig");
+const fleet_cli = @import("fleet_cli.zig");
 const minecraft_live = @import("minecraft_live_collector.zig");
 const cryofall_live = @import("cryofall_live_collector.zig");
 const barotrauma_live = @import("barotrauma_live_collector.zig");
@@ -70,6 +72,8 @@ pub fn main() !void {
         cmdProbe(args[2], port, out);
     } else if (std.mem.eql(u8, cmd, "instance")) {
         cmdInstance(allocator, args[2..], out);
+    } else if (std.mem.eql(u8, cmd, "fleet")) {
+        cmdFleet(allocator, args[2..], out);
     } else if (std.mem.eql(u8, cmd, "config")) {
         if (args.len < 3) {
             const err_f = std.fs.File.stderr();
@@ -154,6 +158,75 @@ pub fn main() !void {
         printUsage(out);
         std.process.exit(1);
     }
+}
+
+/// Bounded read-only fleet dispatch (#111 CLI integration). Explicit instance
+/// IDs only; opaque inventory host keys must be mapped by the operator to
+/// local access or an SSH destination. Destructive verbs never parse.
+fn cmdFleet(a: std.mem.Allocator, args: []const []const u8, out: std.fs.File) void {
+    const err = std.fs.File.stderr();
+    const options = fleet_cli.parse(a, args) catch |failure| {
+        var buf: [256]u8 = undefined;
+        const msg = std.fmt.bufPrint(&buf, "Usage: gsa fleet <status|logs> --directory DIR --id ID [--id ID ...] (--local-host KEY | --ssh-host KEY=HOST ...) [--global-limit N] [--per-host-limit N] [--timeout-ms N] ({s})\n", .{@errorName(failure)}) catch "Invalid fleet arguments.\n";
+        err.writeAll(msg) catch {};
+        std.process.exit(2);
+    };
+    defer a.free(options.instance_ids);
+    defer a.free(options.ssh_hosts);
+    var registry = deployment_registry.Registry.init(a);
+    defer registry.deinit();
+    _ = deployment_loader.loadDirectory(a, &registry, options.directory) catch {
+        err.writeAll("Deployment instances could not be loaded from the requested directory.\n") catch {};
+        std.process.exit(1);
+    };
+    // The dispatch Backend context is *anyopaque; recovering the typed
+    // policy from it would need an unchecked cast. resolve_host is
+    // documented to run synchronously during preflight on the calling
+    // thread, so the typed options are handed over through this
+    // thread-local slot instead and no cast is introduced.
+    const Policy = struct {
+        threadlocal var current_options: ?fleet_cli.Options = null;
+        fn resolve(_: *anyopaque, host_key: []const u8) !fleet_dispatch.Access {
+            const current = current_options orelse return error.HostAccessUnavailable;
+            return fleet_cli.resolveAccess(current, host_key);
+        }
+        fn authorize(_: *anyopaque, _: *const deployment_registry.Instance, action: fleet_dispatch.Action) bool {
+            return fleet_dispatch.isReadOnly(action);
+        }
+        fn gameSafe(_: *anyopaque, _: *const deployment_registry.Instance, action: fleet_dispatch.Action) bool {
+            return fleet_dispatch.isReadOnly(action);
+        }
+    };
+    Policy.current_options = options;
+    defer Policy.current_options = null;
+    var policy = Policy{};
+    var production = fleet_dispatch.Production{
+        .context = &policy,
+        .resolve_host = Policy.resolve,
+        .authorize = Policy.authorize,
+        .game_safe = Policy.gameSafe,
+    };
+    var batch = fleet_dispatch.dispatchReadOnly(a, &registry, .{
+        .instance_ids = options.instance_ids,
+        .action = options.action,
+        .global_limit = options.global_limit,
+        .per_host_limit = options.per_host_limit,
+        .timeout_ms = options.timeout_ms,
+    }, production.backend()) catch |failure| {
+        var buf: [256]u8 = undefined;
+        const msg = std.fmt.bufPrint(&buf, "Fleet dispatch refused ({s}); no action was attempted.\n", .{@errorName(failure)}) catch "Fleet dispatch refused.\n";
+        err.writeAll(msg) catch {};
+        std.process.exit(1);
+    };
+    defer batch.deinit();
+    const json = fleet_cli.renderBatch(a, &batch) catch {
+        err.writeAll("Fleet result serialization failed.\n") catch {};
+        std.process.exit(1);
+    };
+    defer a.free(json);
+    out.writeAll(json) catch {};
+    out.writeAll("\n") catch {};
+    for (batch.results) |result| if (!result.execution.success) std.process.exit(1);
 }
 
 /// Production instance operations require an explicit ID and local inventory
@@ -862,6 +935,9 @@ fn printUsage(out: std.fs.File) void {
         \\    profiles            List available game profiles
         \\    instance <status|inspect|logs> --file PATH --id ID --host-id KEY
         \\                          Inspect/log one explicitly declared instance
+        \\    fleet <status|logs> --directory DIR --id ID [--id ID ...]
+        \\          (--local-host KEY | --ssh-host KEY=HOST ...)
+        \\                          Bounded read-only fleet dispatch, JSON results
         \\    version             Print version
         \\    help                Show this help
         \\
@@ -941,4 +1017,8 @@ test "config helpers preserve unknown-shape input unchanged (no corruption)" {
     const content = try rf.readToEndAlloc(std.testing.allocator, 1 << 16);
     defer std.testing.allocator.free(content);
     try std.testing.expectEqualStrings(weird, content);
+}
+
+test {
+    _ = @import("fleet_cli.zig");
 }
