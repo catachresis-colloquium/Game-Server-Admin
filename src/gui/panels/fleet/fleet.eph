@@ -1,0 +1,29 @@
+-- SPDX-License-Identifier: AGPL-3.0-or-later
+-- Copyright (c) 2026 Jonathan D.A. Jewell (hyperpolymath)
+--
+-- fleet.eph — Fleet panel module for Game Server Admin (issue #111)
+--
+-- This module documents the Fleet panel's IPC contract. The panel HTML
+-- (panel.html) runs bounded read-only fleet status/logs over explicit
+-- instance IDs and renders the structured per-instance results. There
+-- are no destructive controls: start/stop/restart/update/backup are not
+-- expressible in this panel, the Bridge handler, or the Zig
+-- ReadOnlyAction type behind them. All handler logic lives in
+-- GSA.Core.Bridge; validation and dispatch live in fleet_gui.zig over
+-- the same bounded dispatcher as the CLI.
+--
+-- IPC commands used by this panel:
+--   fleet_readonly — Bounded read-only fleet dispatch
+--                Payload: {action: "status"|"logs", directory,
+--                          instance_ids: [...], local_host?,
+--                          ssh_hosts?: [{key, host}], global_limit?,
+--                          per_host_limit?, timeout_ms?}
+--                Returns: {results: [{instance_id, host, action,
+--                          success, status, failure, exit_code,
+--                          output, error_output}]}
+--                Refusals return {ok: false, error} and attempt
+--                no action.
+
+module GSA.GUI.Panels.Fleet
+
+import GSA.Core.Bridge

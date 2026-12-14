@@ -22,6 +22,7 @@ pub const server_actions = @import("server_actions.zig");
 pub const game_profiles = @import("game_profiles.zig");
 pub const deployment_registry = @import("deployment_registry.zig");
 pub const fleet_dispatch = @import("fleet_dispatch.zig");
+pub const fleet_gui = @import("fleet_gui.zig"); // #111 GUI fleet panel IPC export
 pub const instance_capabilities = @import("instance_capabilities.zig");
 pub const profile_contract = @import("profile_contract.zig"); // draft fixture validator; not part of the C ABI or legacy registry
 
@@ -30,13 +31,13 @@ test {
     _ = @import("profile_contract.zig");
     _ = @import("deployment_registry.zig");
     _ = @import("fleet_dispatch.zig");
+    _ = @import("fleet_gui.zig");
     _ = @import("instance_capabilities.zig");
     _ = @import("deployment_schema_check.zig");
     _ = @import("deployment_instance_contract.zig"); // strict contract parser used by fixtures and operator loader
     _ = @import("minecraft_systemd_inspect.zig"); // allowlisted projection shared by fixture/live collector
     _ = @import("deployment_instance_loader.zig");
     _ = @import("burble_relay_fixture.zig"); // #125 stages 1-3 fixture seam; no live probe
-    _ = @import("burble_management.zig"); // #125 stage 4 consumer seam; fixture/mock evidence only
     _ = @import("minecraft_live_collector.zig");
     _ = @import("cryofall_live_collector.zig");
     _ = @import("barotrauma_live_collector.zig");
@@ -52,6 +53,7 @@ pub const http_capability = @import("http_capability.zig"); // outbound HTTP cap
 // Without these references, Zig's linker may dead-strip the `pub export fn`
 // declarations since nothing in main.zig calls them directly.
 comptime {
+    _ = &fleet_gui.gossamer_gsa_fleet_readonly;
     _ = &probe.gossamer_gsa_probe;
     _ = &probe.gossamer_gsa_fingerprint;
     _ = &config_extract.gossamer_gsa_extract_config;
