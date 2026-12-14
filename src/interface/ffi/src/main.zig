@@ -36,6 +36,7 @@ test {
     _ = @import("minecraft_systemd_inspect.zig"); // allowlisted projection shared by fixture/live collector
     _ = @import("deployment_instance_loader.zig");
     _ = @import("burble_relay_fixture.zig"); // #125 stages 1-3 fixture seam; no live probe
+    _ = @import("burble_management.zig"); // #125 stage 4 consumer seam; fixture/mock evidence only
     _ = @import("minecraft_live_collector.zig");
     _ = @import("cryofall_live_collector.zig");
     _ = @import("barotrauma_live_collector.zig");

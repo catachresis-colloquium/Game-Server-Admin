@@ -59,3 +59,21 @@ ready, a fixture/loopback address/HTTP 200 is not evidence, and
 Issue #125 therefore stays open: its acceptance criteria include a first
 live read-only adapter tested against a securely hosted Burble service,
 which does not yet exist.
+
+
+== Stage 4 consumer seam (fixture/mock evidence only)
+
+`src/interface/ffi/src/burble_management.zig` is the GSA consumer for the
+Burble `burble-management-v1` read-only contract (metadatastician/burble
+#333, PR #334): exact-shape parsing of `GET /management/v1/status`,
+exact-match declared versions (`protocol=0.8`, `binary_format=msgpack-v1`,
+`tier=private-journal-v1`), mapping onto the five UNKNOWN/measured
+dimensions, and a fail-closed probe over an injected private-mTLS transport.
+Non-200 responses (including 403 fingerprint-allowlist refusal), transport
+errors and unparseable bodies yield every dimension UNKNOWN; HTTP 200 alone
+is never health, and documents carrying session/per-player fields refuse.
+
+This is not live evidence. PR #334 had not merged when this seam was
+written, no securely hosted Burble has been probed, and the mTLS transport
+implementation plus IDApTIK #211 secure-host evidence remain outstanding.
+Issue #125 stays open until that first live read-only adapter test exists.
