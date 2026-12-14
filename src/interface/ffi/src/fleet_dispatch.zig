@@ -38,6 +38,21 @@ pub const Request = struct {
     timeout_ms: u32 = 10000,
     cancel: ?*Cancel = null,
 };
+/// Actions admitted by the first fleet slice. Deliberately narrower than
+/// ActionKind: lifecycle, update and backup operations require a separate
+/// capability/authorization design and are rejected before any backend call.
+pub const ReadOnlyAction = enum { Status, Logs };
+pub const ReadOnlyRequest = struct {
+    instance_ids: []const []const u8,
+    action: ReadOnlyAction,
+    global_limit: u8 = 4,
+    per_host_limit: ?u8 = null,
+    timeout_ms: u32 = 10000,
+    cancel: ?*Cancel = null,
+};
+pub fn isReadOnly(action: Action) bool {
+    return action == .Status or action == .Logs;
+}
 pub const Result = struct {
     arena: std.heap.ArenaAllocator,
     instance_id: []const u8,
@@ -222,6 +237,24 @@ pub fn dispatch(a: A, inventory: *registry.Registry, request: Request, backend: 
     control.worker();
     for (workers[0..spawned]) |thread| thread.join();
     return .{ .arena = arena, .snapshot = snapshot, .results = results };
+}
+
+/// Read-only fleet entry point (#111 first slice). The action type makes
+/// destructive operations unrepresentable; explicit instance IDs, bounded
+/// global/per-host concurrency, timeout, cancellation and structured
+/// per-instance results are inherited from dispatch.
+pub fn dispatchReadOnly(a: A, inventory: *registry.Registry, request: ReadOnlyRequest, backend: Backend) !Batch {
+    return dispatch(a, inventory, .{
+        .instance_ids = request.instance_ids,
+        .action = switch (request.action) {
+            .Status => .Status,
+            .Logs => .Logs,
+        },
+        .global_limit = request.global_limit,
+        .per_host_limit = request.per_host_limit,
+        .timeout_ms = request.timeout_ms,
+        .cancel = request.cancel,
+    }, backend);
 }
 
 /// Application supplies inventory host resolution, authentication and game-safety
