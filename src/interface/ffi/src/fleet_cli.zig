@@ -147,11 +147,12 @@ pub fn renderBatch(a: std.mem.Allocator, batch: *const fleet.Batch) ![]u8 {
 test "fleet cli: parse explicit ids, host mapping and limits" {
     const a = std.testing.allocator;
     const options = try parse(a, &.{
-        "status", "--directory", "instances",
-        "--id", "minecraft-survival", "--id", "barotrauma-main",
-        "--local-host", "wizardly-hellman",
-        "--ssh-host", "game-host-2=game2.example.org",
-        "--global-limit", "2", "--per-host-limit", "1", "--timeout-ms", "5000",
+        "status",          "--directory",                   "instances",
+        "--id",            "minecraft-survival",            "--id",
+        "barotrauma-main", "--local-host",                  "wizardly-hellman",
+        "--ssh-host",      "game-host-2=game2.example.org", "--global-limit",
+        "2",               "--per-host-limit",              "1",
+        "--timeout-ms",    "5000",
     });
     defer a.free(options.instance_ids);
     defer a.free(options.ssh_hosts);

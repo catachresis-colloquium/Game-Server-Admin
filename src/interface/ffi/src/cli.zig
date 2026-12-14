@@ -160,7 +160,6 @@ pub fn main() !void {
     }
 }
 
-
 /// Bounded read-only fleet dispatch (#111 CLI integration). Explicit instance
 /// IDs only; opaque inventory host keys must be mapped by the operator to
 /// local access or an SSH destination. Destructive verbs never parse.
