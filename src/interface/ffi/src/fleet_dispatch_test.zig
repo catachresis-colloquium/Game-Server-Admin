@@ -65,7 +65,7 @@ fn declaration(id: []const u8, host: []const u8, runtime: registry.model.Runtime
         .host = host,
         .runtime = .{ .type = runtime, .identity = "safe-unit.service" },
         .game = .{ .version = "fixture" },
-        .capabilities = .{ .probe = .{ .enabled = true }, .lifecycle = .{ .start = true } },
+        .capabilities = .{ .probe = .{ .enabled = true }, .logs = .{ .enabled = true }, .lifecycle = .{ .start = true } },
     };
 }
 
@@ -153,6 +153,55 @@ test "fleet: duplicate targets and unsafe request limits are rejected before dis
     try std.testing.expectError(error.DuplicateTarget, fleet.dispatch(a, &inventory, .{ .instance_ids = &.{ "x", "x" }, .action = .Status }, fake.backend()));
     try std.testing.expectError(error.InvalidLimit, fleet.dispatch(a, &inventory, .{ .instance_ids = &.{"x"}, .action = .Status, .global_limit = 33 }, fake.backend()));
     try std.testing.expectEqual(@as(usize, 0), fake.calls);
+}
+
+test "fleet readonly: mixed results, explicit per-host limit, no destructive action type" {
+    try std.testing.expect(fleet.isReadOnly(.Status));
+    try std.testing.expect(fleet.isReadOnly(.Logs));
+    for ([_]fleet.Action{ .Start, .Stop, .Restart, .Update, .Backup, .ValidateConfig }) |action| {
+        try std.testing.expect(!fleet.isReadOnly(action));
+    }
+    const a = std.testing.allocator;
+    var inventory = registry.Registry.init(a);
+    defer inventory.deinit();
+    try inventory.register(declaration("one", "local", .systemd));
+    try inventory.register(declaration("failure", "local", .systemd));
+    try inventory.register(declaration("remote", "remote-east", .systemd));
+    var fake = Fake{};
+    var batch = try fleet.dispatchReadOnly(a, &inventory, .{
+        .instance_ids = &.{ "one", "failure", "remote", "missing" },
+        .action = .Logs,
+        .global_limit = 3,
+        .per_host_limit = 1,
+        .timeout_ms = 1000,
+    }, fake.backend());
+    defer batch.deinit();
+    try std.testing.expectEqual(@as(usize, 4), batch.results.len);
+    try std.testing.expectEqual(.completed, batch.results[0].execution.status);
+    try std.testing.expectEqual(.failed, batch.results[1].execution.status);
+    try std.testing.expectEqual(.completed, batch.results[2].execution.status);
+    try std.testing.expectEqualStrings("UnknownInstance", batch.results[3].execution.error_output);
+    try std.testing.expectEqual(@as(usize, 1), fake.peak_local);
+    try std.testing.expect(fake.peak_global <= 3);
+    for (batch.results) |result| try std.testing.expectEqual(fleet.Action.Logs, result.action);
+}
+
+test "fleet readonly: pre-cancelled request starts nothing" {
+    const a = std.testing.allocator;
+    var inventory = registry.Registry.init(a);
+    defer inventory.deinit();
+    try inventory.register(declaration("one", "local", .systemd));
+    var fake = Fake{};
+    var cancel = fleet.Cancel{};
+    cancel.request();
+    var batch = try fleet.dispatchReadOnly(a, &inventory, .{
+        .instance_ids = &.{"one"},
+        .action = .Status,
+        .cancel = &cancel,
+    }, fake.backend());
+    defer batch.deinit();
+    try std.testing.expectEqual(@as(usize, 0), fake.calls);
+    try std.testing.expectEqual(.cancelled, batch.results[0].execution.status);
 }
 
 const Capture = struct {

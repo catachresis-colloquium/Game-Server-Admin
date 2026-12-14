@@ -53,6 +53,15 @@ update, backup or config validation where the legacy command path lacks a
 matching safe implementation. Resolver and policy callbacks are trusted local
 lookups; executor callbacks receive the deadline and cancellation token.
 
+The #111 first slice is `dispatchReadOnly`: its `ReadOnlyAction` type admits
+only `Status` and `Logs`, so start/stop/restart/update/backup/config-validation
+cannot be expressed through that entry point. Callers supply explicit instance
+IDs and may set global/per-host limits, a per-target timeout and a cancellation
+token; every requested ID receives a structured result in request order,
+including mixed success/failure and unknown-ID outcomes. The wider internal
+`dispatch` remains for separately authorised future work and is not the
+read-only fleet surface.
+
 The implementation is internal Zig API only. It adds no PSSH dependency, GUI,
 C ABI, provisioning, live registry persistence or game-service dependency.
 GSA remains optional: game services do not depend on it to start or run.
