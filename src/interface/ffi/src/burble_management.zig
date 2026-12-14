@@ -39,8 +39,8 @@ const Dimension = union(enum) {
         return switch (token) {
             .true => .{ .measured = true },
             .false => .{ .measured = false },
-            .string => |s| if (std.mem.eql(u8, s, "unknown")) .unknown else error.InvalidDimension,
-            else => error.InvalidDimension,
+            .string => |s| if (std.mem.eql(u8, s, "unknown")) .unknown else error.UnexpectedToken,
+            else => error.UnexpectedToken,
         };
     }
 };
@@ -183,7 +183,7 @@ test "burble management v1: wrong contract, extra data and bad dimensions refuse
     try std.testing.expectError(error.UnsupportedContract, parseDocument(a,
         \\{"contract":"burble-management-v2","supported":{"protocol":"0.8","binary_format":"msgpack-v1","tier":"private-journal-v1"},"transport_reachable":true,"version_compatible":true,"admission_ready":true,"durable_journal_writable":true,"replay_ready":true,"journal_configured":true,"journal_active":true}
     ));
-    try std.testing.expectError(error.InvalidDimension, parseDocument(a,
+    try std.testing.expectError(error.UnexpectedToken, parseDocument(a,
         \\{"contract":"burble-management-v1","supported":{"protocol":"0.8","binary_format":"msgpack-v1","tier":"private-journal-v1"},"transport_reachable":"probably","version_compatible":true,"admission_ready":true,"durable_journal_writable":true,"replay_ready":true,"journal_configured":true,"journal_active":true}
     ));
 }
@@ -194,10 +194,12 @@ test "burble management v1: probe fails closed on 403, transport error and garba
         status: u16,
         body: []const u8,
         fail: bool = false,
-        seen_path: []const u8 = "",
+        seen_path_buf: [256]u8 = undefined,
+        seen_path_len: usize = 0,
         fn get(ctx: *anyopaque, alloc: std.mem.Allocator, path: []const u8) !Transport.Response {
             const self: *@This() = @ptrCast(@alignCast(ctx));
-            self.seen_path = path;
+            @memcpy(self.seen_path_buf[0..path.len], path);
+            self.seen_path_len = path.len;
             if (self.fail) return error.ConnectionRefused;
             return .{ .status = self.status, .body = try alloc.dupe(u8, self.body) };
         }
@@ -206,7 +208,7 @@ test "burble management v1: probe fails closed on 403, transport error and garba
     const refused = try probe(a, .{ .context = &forbidden, .get = Mock.get }, .{});
     try std.testing.expect(!refused.measured and !refused.status.ready());
     try std.testing.expectEqual(fixture.Measurement.unknown, refused.status.dimensions.transport_reachable);
-    try std.testing.expect(std.mem.startsWith(u8, forbidden.seen_path, PATH ++ "?protocol=0.8"));
+    try std.testing.expect(std.mem.startsWith(u8, forbidden.seen_path_buf[0..forbidden.seen_path_len], PATH ++ "?protocol=0.8"));
 
     var down = Mock{ .status = 0, .body = "", .fail = true };
     const unreachable_result = try probe(a, .{ .context = &down, .get = Mock.get }, .{});
