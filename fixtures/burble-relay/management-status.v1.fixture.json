@@ -1,0 +1,15 @@
+{
+  "contract": "burble-management-v1",
+  "supported": {
+    "protocol": "0.8",
+    "binary_format": "msgpack-v1",
+    "tier": "private-journal-v1"
+  },
+  "transport_reachable": true,
+  "version_compatible": true,
+  "admission_ready": true,
+  "durable_journal_writable": "unknown",
+  "replay_ready": "unknown",
+  "journal_configured": true,
+  "journal_active": false
+}
