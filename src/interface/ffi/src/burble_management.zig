@@ -119,14 +119,18 @@ pub fn requestPath(a: std.mem.Allocator, declared: Declared) ![]u8 {
 
 /// Transport seam for the private mTLS endpoint. Implementations must
 /// present the allowlisted client certificate; this module never falls
-/// back to a public endpoint or unauthenticated request.
-pub const Transport = struct {
-    context: *anyopaque,
-    /// Returns HTTP status and body (caller frees body). Errors are
-    /// transport failures, reported as all-UNKNOWN, never as ready.
-    get: *const fn (*anyopaque, std.mem.Allocator, []const u8) anyerror!Response,
-    pub const Response = struct { status: u16, body: []u8 };
-};
+/// back to a public endpoint or unauthenticated request. The context is
+/// comptime-typed so implementations need no unchecked pointer cast to
+/// recover their state.
+pub fn Transport(comptime Context: type) type {
+    return struct {
+        context: *Context,
+        /// Returns HTTP status and body (caller frees body). Errors are
+        /// transport failures, reported as all-UNKNOWN, never as ready.
+        get: *const fn (*Context, std.mem.Allocator, []const u8) anyerror!Response,
+        pub const Response = struct { status: u16, body: []u8 };
+    };
+}
 
 pub const ProbeResult = struct {
     status: Status,
@@ -136,7 +140,7 @@ pub const ProbeResult = struct {
 
 /// Fail-closed probe: non-200 (including 403 allowlist refusal), transport
 /// error or unparseable body all yield every dimension UNKNOWN.
-pub fn probe(a: std.mem.Allocator, transport: Transport, declared: Declared) !ProbeResult {
+pub fn probe(a: std.mem.Allocator, transport: anytype, declared: Declared) !ProbeResult {
     const path = try requestPath(a, declared);
     defer a.free(path);
     const response = transport.get(transport.context, a, path) catch
@@ -196,8 +200,7 @@ test "burble management v1: probe fails closed on 403, transport error and garba
         fail: bool = false,
         seen_path_buf: [256]u8 = undefined,
         seen_path_len: usize = 0,
-        fn get(ctx: *anyopaque, alloc: std.mem.Allocator, path: []const u8) !Transport.Response {
-            const self: *@This() = @ptrCast(@alignCast(ctx));
+        fn get(self: *@This(), alloc: std.mem.Allocator, path: []const u8) !Transport(@This()).Response {
             @memcpy(self.seen_path_buf[0..path.len], path);
             self.seen_path_len = path.len;
             if (self.fail) return error.ConnectionRefused;
