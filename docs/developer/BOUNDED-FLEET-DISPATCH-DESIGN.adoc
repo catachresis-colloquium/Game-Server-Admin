@@ -76,3 +76,18 @@ partial failure, transport uncertainty, authorization/capability/backend/game
 safety gates, per-host/global concurrency, cancellation before queued work,
 and the validated/quoted command construction path. Process tests use only
 synthetic local commands; no live host, unit, container or game is contacted.
+
+== CLI integration (#111)
+
+`gsa fleet <status|logs> --directory DIR --id ID [--id ID ...]
+(--local-host KEY | --ssh-host KEY=HOST ...) [--global-limit N]
+[--per-host-limit N] [--timeout-ms N]` loads declared instances from DIR,
+dispatches only through `dispatchReadOnly`, and prints structured JSON with
+one result per requested instance in request order. Exit status is non-zero
+if any result did not succeed; successful results are still printed.
+
+Instance `host` values are opaque inventory keys, never SSH destinations.
+The operator must map each key explicitly with `--local-host` or
+`--ssh-host KEY=HOST`; unmapped keys fail closed per-instance. Destructive
+verbs (`start`, `stop`, `restart`, `update`, `backup`) are rejected at parse
+time and remain separately authorised future work, as does GUI integration.
