@@ -1,0 +1,41 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell (hyperpolymath)
+(repo-deed
+  :schema-version "1.0.0"
+  :canonical-name "Game-Server-Admin"
+  :repo-uuid #u8"gv-clade-index:github.com/catachresis-colloquium/Game-Server-Admin"
+  :beholding-chora #u5"estate/chora"
+  :contractiles_required (adjust bust dust intend must trust)
+
+  (identity
+    :name "Game-Server-Admin"
+    :description "Universal game server probe, config management, and administration via Gossamer + VeriSimDB."
+    :repository "https://github.com/catachresis-colloquium/Game-Server-Admin"
+    :owner "catachresis-colloquium"
+    :maintainer "@metadatastician"
+    :version "0.1.0")
+
+  (front-doors
+    :human "README.adoc"
+    :project-state "Game-Server-Admin_chora.deed"
+    :developer-tasks "Justfile")
+
+  (licensing
+    :code "AGPL-3.0-or-later"
+    :documentation "CC-BY-SA-4.0"
+    :workflow-and-governance "MPL-2.0"
+    :license-files ("LICENSE" "LICENSES"))
+
+  (meta
+    :type tool
+    :version "0.1.0"
+    :languages (zig ephapax affinescript idris2 shell)
+    :build-tool just
+    :ci-platform github-actions
+    :last-updated "2026-12-14")
+
+  (ecosystem
+    :gui "Ephapax/Gossamer panels plus AffineScript TEA interface over the libgsa C ABI."
+    :fleet "Bounded read-only fleet dispatch (status/logs) via CLI and GUI panel; destructive fleet actions require separate explicit authorisation (issue #111)."
+    :burble "Optional read-only Burble management-v1 consumer over private mTLS; no live adapter evidence claimed yet (issue #125)."
+    :not "A game server itself, a provisioning system, or an A2ML-authoring tool; A2ML profiles are retired legacy compatibility data."))
