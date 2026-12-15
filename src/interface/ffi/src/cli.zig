@@ -23,6 +23,7 @@ const deployment_registry = @import("deployment_registry.zig");
 const deployment_loader = @import("deployment_instance_loader.zig");
 const fleet_dispatch = @import("fleet_dispatch.zig");
 const fleet_cli = @import("fleet_cli.zig");
+const burble_mtls = @import("burble_mtls.zig");
 const minecraft_live = @import("minecraft_live_collector.zig");
 const cryofall_live = @import("cryofall_live_collector.zig");
 const barotrauma_live = @import("barotrauma_live_collector.zig");
@@ -74,6 +75,8 @@ pub fn main() !void {
         cmdInstance(allocator, args[2..], out);
     } else if (std.mem.eql(u8, cmd, "fleet")) {
         cmdFleet(allocator, args[2..], out);
+    } else if (std.mem.eql(u8, cmd, "burble-status")) {
+        cmdBurbleStatus(allocator, args[2..], out);
     } else if (std.mem.eql(u8, cmd, "config")) {
         if (args.len < 3) {
             const err_f = std.fs.File.stderr();
@@ -158,6 +161,62 @@ pub fn main() !void {
         printUsage(out);
         std.process.exit(1);
     }
+}
+
+/// Live-test harness for #125 stage 4: one private-mTLS probe of the
+/// Burble management-v1 endpoint. Prints measured/unknown dimensions as
+/// JSON; exit 0 only when measured and ready, 1 when unknown/not-ready,
+/// 2 on usage/config refusal. Running this against a securely hosted
+/// Burble is the operator's recorded live evidence — this code claims
+/// none by itself.
+fn cmdBurbleStatus(a: std.mem.Allocator, args: []const []const u8, out: std.fs.File) void {
+    const err = std.fs.File.stderr();
+    var config = burble_mtls.Config{
+        .origin = "",
+        .cert_path = "",
+        .key_path = "",
+        .ca_path = "",
+    };
+    var i: usize = 0;
+    while (i < args.len) : (i += 2) {
+        if (i + 1 >= args.len) {
+            err.writeAll("Usage: gsa burble-status --origin https://HOST:PORT --cert PEM --key PEM --ca PEM [--timeout-ms N]\n") catch {};
+            std.process.exit(2);
+        }
+        const flag = args[i];
+        const value = args[i + 1];
+        if (std.mem.eql(u8, flag, "--origin")) {
+            config.origin = value;
+        } else if (std.mem.eql(u8, flag, "--cert")) {
+            config.cert_path = value;
+        } else if (std.mem.eql(u8, flag, "--key")) {
+            config.key_path = value;
+        } else if (std.mem.eql(u8, flag, "--ca")) {
+            config.ca_path = value;
+        } else if (std.mem.eql(u8, flag, "--timeout-ms")) {
+            config.timeout_ms = std.fmt.parseInt(u32, value, 10) catch {
+                err.writeAll("Invalid --timeout-ms.\n") catch {};
+                std.process.exit(2);
+            };
+        } else {
+            err.writeAll("Usage: gsa burble-status --origin https://HOST:PORT --cert PEM --key PEM --ca PEM [--timeout-ms N]\n") catch {};
+            std.process.exit(2);
+        }
+    }
+    burble_mtls.validate(config) catch |failure| {
+        var buf: [256]u8 = undefined;
+        const msg = std.fmt.bufPrint(&buf, "Burble mTLS config refused ({s}); no probe attempted.\n", .{@errorName(failure)}) catch "Burble mTLS config refused.\n";
+        err.writeAll(msg) catch {};
+        std.process.exit(2);
+    };
+    const json = burble_mtls.probeJson(a, config, .{}) catch {
+        err.writeAll("Burble probe failed; dimensions unknown.\n") catch {};
+        std.process.exit(1);
+    };
+    defer a.free(json);
+    out.writeAll(json) catch {};
+    out.writeAll("\n") catch {};
+    if (std.mem.indexOf(u8, json, "\"ready\":true") == null) std.process.exit(1);
 }
 
 /// Bounded read-only fleet dispatch (#111 CLI integration). Explicit instance
@@ -938,6 +997,8 @@ fn printUsage(out: std.fs.File) void {
         \\    fleet <status|logs> --directory DIR --id ID [--id ID ...]
         \\          (--local-host KEY | --ssh-host KEY=HOST ...)
         \\                          Bounded read-only fleet dispatch, JSON results
+        \\    burble-status --origin https://HOST:PORT --cert PEM --key PEM --ca PEM
+        \\                          Private-mTLS Burble management-v1 probe, JSON dimensions
         \\    version             Print version
         \\    help                Show this help
         \\
